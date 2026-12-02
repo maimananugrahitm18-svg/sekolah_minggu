@@ -306,4 +306,37 @@ class SchoolSundayTest extends TestCase
                 ->assertSee($case['title']);
         }
     }
+
+    public function test_media_sync_backblaze_command_moves_local_assets_to_s3(): void
+    {
+        Storage::fake('s3');
+        config([
+            'filesystems.default' => 's3',
+            'filesystems.disks.s3.bucket' => 'sekolah-minggu',
+            'filesystems.disks.s3.key' => 'test-key',
+            'filesystems.disks.s3.public_bucket' => false,
+        ]);
+
+        $this->artisan('media:sync-backblaze')
+            ->assertExitCode(0);
+
+        $rebusGame = Game::where('slug', \Database\Seeders\TebakGambarRebusSeeder::GAME_SLUG)->firstOrFail();
+        $natalGame = Game::where('slug', \Database\Seeders\TebakGambarNatalSeeder::GAME_SLUG)->firstOrFail();
+
+        $this->assertStringStartsWith('/media-asset/', (string) $rebusGame->thumbnail);
+        $this->assertStringStartsWith('/media-asset/', (string) $natalGame->thumbnail);
+
+        $movedAssets = \App\Models\MediaAsset::whereIn('category', ['tebak-gambar-rebus', 'tebak-gambar-natal'])->get();
+        $this->assertCount(35, $movedAssets);
+
+        foreach ($movedAssets as $asset) {
+            $this->assertStringStartsWith('games/tebak-gambar-', $asset->storage_path);
+            $this->assertEquals('/media-asset/' . $asset->id, $asset->public_url);
+            Storage::disk('s3')->assertExists($asset->storage_path);
+        }
+
+        // Jalankan ulang harus tetap aman (idempoten)
+        $this->artisan('media:sync-backblaze')
+            ->assertExitCode(0);
+    }
 }
