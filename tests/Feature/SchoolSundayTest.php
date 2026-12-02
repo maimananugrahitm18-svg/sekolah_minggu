@@ -252,4 +252,38 @@ class SchoolSundayTest extends TestCase
             'correct_option' => 0,
         ])->assertSessionHasNoErrors();
     }
+
+    public function test_tebak_gambar_rebus_game_is_seeded_idempotently_and_playable(): void
+    {
+        $game = Game::where('slug', \Database\Seeders\TebakGambarRebusSeeder::GAME_SLUG)
+            ->with(['activeQuestions.image', 'activeQuestions.options'])
+            ->firstOrFail();
+
+        $this->assertEquals('tebak_gambar', $game->game_type);
+        $this->assertCount(15, $game->activeQuestions);
+
+        foreach ($game->activeQuestions as $q) {
+            $this->assertNotNull($q->image);
+            $this->assertStringStartsWith('/images/tebak-gambar-rebus/', $q->image->public_url);
+            $this->assertFileExists(public_path(ltrim($q->image->public_url, '/')));
+            $this->assertCount(4, $q->options);
+            $this->assertEquals(1, $q->options->where('is_correct', true)->count());
+        }
+
+        // Seed ulang harus tetap 15 soal (idempoten)
+        $this->seed(\Database\Seeders\TebakGambarRebusSeeder::class);
+        $this->assertEquals(15, $game->questions()->count());
+
+        $childUser = User::where('username', 'BTH001')->firstOrFail();
+        $this->actingAs($childUser)
+            ->get(route('child.games.play', $game))
+            ->assertStatus(200)
+            ->assertSee('Tebak Gambar Asah Otak');
+
+        $teacher = User::where('role', 'teacher')->firstOrFail();
+        $this->actingAs($teacher)
+            ->get(route('presentation.show', $game))
+            ->assertStatus(200)
+            ->assertSee('Tebak Gambar Asah Otak');
+    }
 }

@@ -33,7 +33,7 @@
         <div class="kid-card p-3 p-md-4" id="questionCard">
             <div id="questionImageBox" class="text-center mb-3 d-none">
                 <div class="d-inline-block p-1 rounded-4" style="background: #E0F2FE; border: 3px solid #38BDF8;">
-                    <img id="questionImage" src="" alt="Ilustrasi Alkitab" loading="lazy" class="img-fluid rounded-4 shadow-sm" style="max-height: clamp(130px, 26vh, 220px); object-fit: contain;">
+                    <img id="questionImage" src="" alt="Ilustrasi Alkitab" loading="lazy" class="img-fluid rounded-4 shadow-sm" style="max-height: clamp(170px, 34vh, 300px); object-fit: contain;">
                 </div>
             </div>
 

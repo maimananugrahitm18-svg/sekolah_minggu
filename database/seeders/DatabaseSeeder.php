@@ -112,6 +112,9 @@ class DatabaseSeeder extends Seeder
 
         // 6. Permainan & Soal Awal
         $this->seedGames($catGambar, $catTokoh, $catKuis, $catAyat, $catCerita);
+
+        // 7. Tebak Gambar Asah Otak (Rebus Alkitab & Sekolah Minggu)
+        $this->call(TebakGambarRebusSeeder::class);
     }
 
     private function seedGames($catGambar, $catTokoh, $catKuis, $catAyat, $catCerita): void

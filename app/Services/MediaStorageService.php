@@ -63,6 +63,12 @@ class MediaStorageService
             throw new RuntimeException('Gambar masih digunakan pada pertanyaan. Lepaskan referensi pertanyaan terlebih dahulu.');
         }
 
+        if (str_starts_with((string) $asset->public_url, '/images/')) {
+            $asset->delete();
+
+            return;
+        }
+
         $diskName = $this->resolveDisk();
 
         if (Storage::disk($diskName)->exists($asset->storage_path)) {

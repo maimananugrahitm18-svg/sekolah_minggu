@@ -76,6 +76,10 @@ class MediaController extends Controller
 
     public function serve(MediaAsset $media): RedirectResponse
     {
+        if (str_starts_with((string) $media->public_url, '/images/')) {
+            return redirect($media->public_url);
+        }
+
         $diskName = config('filesystems.default', 's3');
 
         if ($diskName === 's3' && ! config('filesystems.disks.s3.public_bucket', true)) {
