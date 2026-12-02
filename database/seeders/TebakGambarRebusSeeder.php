@@ -17,6 +17,33 @@ class TebakGambarRebusSeeder extends Seeder
 
     public function run(): void
     {
+        self::seedRebusGame(
+            slug: self::GAME_SLUG,
+            title: 'Tebak Gambar Asah Otak',
+            description: 'Gabungkan petunjuk gambar, tanda tambah (+), huruf disilang, dan ganti huruf menjadi frasa seru Alkitab!',
+            thumbnail: '/images/tebak-gambar-rebus/01-jam-tangan.webp',
+            folder: 'tebak-gambar-rebus',
+            categorySlug: 'tebak-gambar-rebus',
+            difficulty: 'sedang',
+            puzzles: $this->puzzles(),
+        );
+    }
+
+    /**
+     * Memasukkan atau memperbarui satu permainan Tebak Gambar rebus beserta media, soal, dan opsinya secara idempoten.
+     *
+     * @param  array<int, array{order: int, filename: string, question: string, options: array<int, string>, correct_index: int, explanation: string}>  $puzzles
+     */
+    public static function seedRebusGame(
+        string $slug,
+        string $title,
+        string $description,
+        string $thumbnail,
+        string $folder,
+        string $categorySlug,
+        string $difficulty,
+        array $puzzles,
+    ): Game {
         $category = GameCategory::firstOrCreate(
             ['name' => 'Tebak Gambar'],
             [
@@ -28,24 +55,24 @@ class TebakGambarRebusSeeder extends Seeder
 
         $uploaderId = User::where('role', 'admin')->value('id') ?? User::value('id');
 
-        DB::transaction(function () use ($category, $uploaderId) {
+        return DB::transaction(function () use ($category, $uploaderId, $slug, $title, $description, $thumbnail, $folder, $categorySlug, $difficulty, $puzzles) {
             $game = Game::updateOrCreate(
-                ['slug' => self::GAME_SLUG],
+                ['slug' => $slug],
                 [
                     'category_id' => $category->id,
-                    'title' => 'Tebak Gambar Asah Otak',
-                    'description' => 'Gabungkan petunjuk gambar, tanda tambah (+), huruf disilang, dan ganti huruf menjadi frasa seru Alkitab!',
-                    'thumbnail' => '/images/tebak-gambar-rebus/01-jam-tangan.webp',
+                    'title' => $title,
+                    'description' => $description,
+                    'thumbnail' => $thumbnail,
                     'game_type' => 'tebak_gambar',
-                    'difficulty' => 'sedang',
+                    'difficulty' => $difficulty,
                     'duration' => 0,
                     'status' => 'active',
                 ]
             );
 
-            foreach ($this->puzzles() as $item) {
-                $publicUrl = '/images/tebak-gambar-rebus/' . $item['filename'];
-                $storagePath = 'images/tebak-gambar-rebus/' . $item['filename'];
+            foreach ($puzzles as $item) {
+                $publicUrl = "/images/{$folder}/" . $item['filename'];
+                $storagePath = "images/{$folder}/" . $item['filename'];
                 $absPath = public_path($storagePath);
                 $fileSize = is_file($absPath) ? (int) filesize($absPath) : 30000;
 
@@ -57,7 +84,7 @@ class TebakGambarRebusSeeder extends Seeder
                         'public_url' => $publicUrl,
                         'mime_type' => 'image/webp',
                         'file_size' => $fileSize,
-                        'category' => 'tebak-gambar-rebus',
+                        'category' => $categorySlug,
                     ]
                 );
 
@@ -87,6 +114,8 @@ class TebakGambarRebusSeeder extends Seeder
                     }
                 }
             }
+
+            return $game;
         });
     }
 

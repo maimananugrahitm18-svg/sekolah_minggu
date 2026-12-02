@@ -253,37 +253,57 @@ class SchoolSundayTest extends TestCase
         ])->assertSessionHasNoErrors();
     }
 
-    public function test_tebak_gambar_rebus_game_is_seeded_idempotently_and_playable(): void
+    public function test_tebak_gambar_rebus_games_are_seeded_idempotently_and_playable(): void
     {
-        $game = Game::where('slug', \Database\Seeders\TebakGambarRebusSeeder::GAME_SLUG)
-            ->with(['activeQuestions.image', 'activeQuestions.options'])
-            ->firstOrFail();
-
-        $this->assertEquals('tebak_gambar', $game->game_type);
-        $this->assertCount(15, $game->activeQuestions);
-
-        foreach ($game->activeQuestions as $q) {
-            $this->assertNotNull($q->image);
-            $this->assertStringStartsWith('/images/tebak-gambar-rebus/', $q->image->public_url);
-            $this->assertFileExists(public_path(ltrim($q->image->public_url, '/')));
-            $this->assertCount(4, $q->options);
-            $this->assertEquals(1, $q->options->where('is_correct', true)->count());
-        }
-
-        // Seed ulang harus tetap 15 soal (idempoten)
-        $this->seed(\Database\Seeders\TebakGambarRebusSeeder::class);
-        $this->assertEquals(15, $game->questions()->count());
-
         $childUser = User::where('username', 'BTH001')->firstOrFail();
-        $this->actingAs($childUser)
-            ->get(route('child.games.play', $game))
-            ->assertStatus(200)
-            ->assertSee('Tebak Gambar Asah Otak');
-
         $teacher = User::where('role', 'teacher')->firstOrFail();
-        $this->actingAs($teacher)
-            ->get(route('presentation.show', $game))
-            ->assertStatus(200)
-            ->assertSee('Tebak Gambar Asah Otak');
+
+        $cases = [
+            [
+                'seeder' => \Database\Seeders\TebakGambarRebusSeeder::class,
+                'slug' => \Database\Seeders\TebakGambarRebusSeeder::GAME_SLUG,
+                'title' => 'Tebak Gambar Asah Otak',
+                'prefix' => '/images/tebak-gambar-rebus/',
+                'count' => 15,
+            ],
+            [
+                'seeder' => \Database\Seeders\TebakGambarNatalSeeder::class,
+                'slug' => \Database\Seeders\TebakGambarNatalSeeder::GAME_SLUG,
+                'title' => 'Tebak Gambar Edisi Natal',
+                'prefix' => '/images/tebak-gambar-natal/',
+                'count' => 20,
+            ],
+        ];
+
+        foreach ($cases as $case) {
+            $game = Game::where('slug', $case['slug'])
+                ->with(['activeQuestions.image', 'activeQuestions.options'])
+                ->firstOrFail();
+
+            $this->assertEquals('tebak_gambar', $game->game_type);
+            $this->assertCount($case['count'], $game->activeQuestions);
+
+            foreach ($game->activeQuestions as $q) {
+                $this->assertNotNull($q->image);
+                $this->assertStringStartsWith($case['prefix'], $q->image->public_url);
+                $this->assertFileExists(public_path(ltrim($q->image->public_url, '/')));
+                $this->assertCount(4, $q->options);
+                $this->assertEquals(1, $q->options->where('is_correct', true)->count());
+            }
+
+            // Seed ulang harus tetap idempoten
+            $this->seed($case['seeder']);
+            $this->assertEquals($case['count'], $game->questions()->count());
+
+            $this->actingAs($childUser)
+                ->get(route('child.games.play', $game))
+                ->assertStatus(200)
+                ->assertSee($case['title']);
+
+            $this->actingAs($teacher)
+                ->get(route('presentation.show', $game))
+                ->assertStatus(200)
+                ->assertSee($case['title']);
+        }
     }
 }
